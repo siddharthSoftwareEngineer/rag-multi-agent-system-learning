@@ -3,7 +3,10 @@ langchain-openai
 langchain-community 
 fastapi 
 uvicorn
-faiss-cpu
+# faiss-cpu
 python-dotenv
 pypdf
 pydantic
+
+qdrant-client
+langchain_qdrant
