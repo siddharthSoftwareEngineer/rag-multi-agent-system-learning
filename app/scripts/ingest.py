@@ -7,10 +7,10 @@ from qdrant_client import QdrantClient
 from app.config.settings import settings
 from app.constants.constants import DOC_PATH
 from qdrant_client.models import VectorParams, Distance
+from app.constants.constants import COLLECTION_NAME
 
 
 client = QdrantClient(url="http://localhost:6333")
-COLLECTION_NAME = "main_index"
 
 def load_documents():
     documents = []
@@ -104,7 +104,7 @@ def create_collection_if_not_exists():
         )
         print("Collection created")
     else:
-        print("⚡ Collection already exists")
+        print("Collection already exists")
 
 if __name__ == "__main__":
     docs = load_documents()
