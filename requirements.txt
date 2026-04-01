@@ -10,3 +10,6 @@ pydantic
 
 qdrant-client
 langchain_qdrant
+
+ragas
+datasets
