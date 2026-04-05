@@ -54,14 +54,17 @@ class InferencingController:
     def evaluate_result(self,results,payload,content):
         try:
             contexts = [doc.page_content for doc in results]
+            print(contexts)
             ragas_data = {
                 "question": [payload.query],
                 "answer": [content],
                 "contexts": [contexts],
                 "ground_truth": [payload.query]
             }
-            
+            print(f"{ragas_data}")
             dataset = Dataset.from_dict(ragas_data)
+            print(f"print dataset {dataset}")
+            
             ragas_llm = LangchainLLMWrapper(ChatOpenAI( model=settings.MODEL, api_key=settings.OPEN_API_KEY ) )
             ragas_embeddings = LangchainEmbeddingsWrapper(OpenAIEmbeddings(model=settings.EMBEDDING_MODEL,api_key=settings.OPEN_API_KEY))
             
@@ -71,7 +74,7 @@ class InferencingController:
                 llm=ragas_llm,
                 embeddings=ragas_embeddings
             )
-                
+            print(f"Score : {score}")
         except Exception as eval_error:
             print(f"RAGAS Error: {eval_error}")
 

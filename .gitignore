@@ -26,3 +26,4 @@ Thumbs.db
 app/data
 /app/vector_store
 .env
+/app/qdrant_storage
