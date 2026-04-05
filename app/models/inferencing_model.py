@@ -9,3 +9,4 @@ class InferencingResponse(BaseModel):
     message:str
     context:list
     evaluation: Any
+

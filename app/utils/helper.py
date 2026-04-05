@@ -1,5 +1,5 @@
 from qdrant_client import QdrantClient
-from langchain_openai import OpenAIEmbeddings
+from langchain_openai import OpenAIEmbeddings,ChatOpenAI
 from app.config.settings import settings
 from langchain.chat_models import init_chat_model
 from langchain_qdrant import QdrantVectorStore
@@ -30,3 +30,10 @@ def model_instance():
         max_tokens=1000,
         max_retries=6
     )
+
+def get_llm_utils():
+    return ChatOpenAI(
+    model=settings.MODEL,
+    api_key=settings.OPEN_API_KEY,
+    streaming=True
+)

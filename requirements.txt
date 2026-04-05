@@ -13,3 +13,8 @@ langchain_qdrant
 
 ragas
 datasets
+
+duckduckgo-search
+streamlit
+langgraph
+ddgs
