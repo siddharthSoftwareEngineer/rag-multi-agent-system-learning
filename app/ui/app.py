@@ -174,7 +174,7 @@ def fetch_session_history(session_id: str) -> list:
         [{"type": "HumanMessage", "content": "Hello"}, ...]
     """
     try:
-        res = requests.get(f"{API_BASE}/session-chat-history/{session_id}", timeout=5)
+        res = requests.get(f"{API_BASE}/session-chat-history/{session_id}", timeout=120)
         if res.ok:
             raw = res.json()
             # Handle both bare list and {"messages": [...]} envelope
@@ -216,7 +216,7 @@ def fetch_all_sessions_from_api() -> dict:
     lazily only when the user clicks into that session.
     """
     try:
-        res = requests.get(f"{API_BASE}/chat-history", timeout=5)
+        res = requests.get(f"{API_BASE}/chat-history", timeout=120)
         if res.ok:
             session_ids = res.json()          # plain list of UUID strings
             sessions = {}
@@ -426,7 +426,7 @@ if user_input:
         res = requests.post(
             f"{API_BASE}/chat",
             json={"session_id": sid, "message": user_input},
-            timeout=30,
+            timeout=180,
         )
         data = res.json()
         reply = data.get("response", f"Error: {data}")

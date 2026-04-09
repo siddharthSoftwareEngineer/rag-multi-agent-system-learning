@@ -1,40 +1,40 @@
 from app.models.agent_model import ChatRequest
 from langchain_core.messages import HumanMessage, AIMessage
-
-from app.agents.graph import graph
+from app.agents.langchain import agent
 from app.memory.memory import load_memory, save_memory,get_all_session_id
 from fastapi import HTTPException,status
 from app.constants.error_message import ErrorMessages
 
 class AgentsController:
     
-    @staticmethod 
-    def chat_inferencing(payload:ChatRequest):
+    from langchain_core.messages import HumanMessage, AIMessage
+
+    @staticmethod
+    def chat_inferencing(payload: ChatRequest):
         try:
             session_id = payload.session_id
             message = payload.message
-
             history = load_memory(session_id)
-            print("paload",session_id,message)
-            
-            messages = []
+
+            chat_history = []
             for m in history:
                 if m["type"] == "HumanMessage":
-                    messages.append(HumanMessage(content=m["content"]))
+                    chat_history.append(HumanMessage(content=m["content"]))
                 else:
-                    messages.append(AIMessage(content=m["content"]))
+                    chat_history.append(AIMessage(content=m["content"]))
 
-            messages.append(HumanMessage(content=message))
-            result = graph.invoke({"messages": messages, "session_id": session_id })
-            updated_messages = result["messages"]
+            result = agent.invoke({"input": message,"chat_history": chat_history})
+            response_text = result["output"]
 
+            updated_messages = chat_history + [HumanMessage(content=message),AIMessage(content=response_text)]
             save_memory(session_id, updated_messages)
 
-            return {"response": updated_messages[-1].content }
+            return {"response": response_text}
+
         except Exception as e:
             print(f"{e}")
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=ErrorMessages.SOMETHING_WENT_WRONG )
-        
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=ErrorMessages.SOMETHING_WENT_WRONG)
+            
     @staticmethod
     def chat_history():
         try:
