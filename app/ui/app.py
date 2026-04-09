@@ -2,6 +2,7 @@ import streamlit as st
 import requests
 import uuid
 from datetime import datetime
+import time
 
 API_BASE = "http://localhost:8000/api/v1"
 
@@ -86,12 +87,10 @@ html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
 }
 
 .messages-container {
-    # flex: flex;
     overflow-y: auto; padding: 32px 28px 20px;
     display: flex; flex-direction: column; gap: 24px;
 }
 .message-row { display: flex; gap: 14px; 
-# max-width: 820px; 
 animation: fadeSlideIn 0.3s ease; }
 @keyframes fadeSlideIn {
     from { opacity: 0; transform: translateY(10px); }
@@ -121,6 +120,26 @@ animation: fadeSlideIn 0.3s ease; }
     color: #c8c8dc; border-bottom-left-radius: 4px;
 }
 .bubble-time { font-size: 10px; color: #2e2e42; font-family: 'DM Mono', monospace; padding: 0 4px; }
+
+/* Loader animation */
+.loader {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+.loader-dot {
+    width: 6px;
+    height: 6px;
+    background: #34d399;
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+.loader-dot:nth-child(1) { animation-delay: -0.32s; }
+.loader-dot:nth-child(2) { animation-delay: -0.16s; }
+@keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+    40% { transform: scale(1); opacity: 1; }
+}
 
 .empty-state {
     flex: 1; display: flex; flex-direction: column;
@@ -246,6 +265,7 @@ def init_state():
     if "all_sessions" not in st.session_state:
         st.session_state.all_sessions = fetch_all_sessions_from_api()
         st.session_state.api_ok = bool(st.session_state.all_sessions) or True
+        st.session_state.pending_response = False  # Track if we're waiting for API
 
     if "active_session_id" not in st.session_state:
         if url_session and url_session in st.session_state.all_sessions:
@@ -356,7 +376,6 @@ with st.sidebar:
             <div class="session-icon">{'💬' if is_active else '○'}</div>
             <div class="session-info">
                 <div class="session-title">{sdata['title']}</div>
-                <!-- <div class="session-meta">{time_str} · {msg_count // 2} msg{'s' if msg_count != 2 else ''}</div> --!>
             </div>
         </div>
         """, unsafe_allow_html=True)
@@ -385,6 +404,9 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
+# Display messages container
+st.markdown('<div class="messages-container">', unsafe_allow_html=True)
+
 if not active["messages"]:
     st.markdown("""
     <div class="empty-state">
@@ -394,7 +416,6 @@ if not active["messages"]:
     </div>
     """, unsafe_allow_html=True)
 else:
-    st.markdown('<div class="messages-container">', unsafe_allow_html=True)
     for msg in active["messages"]:
         role = msg["role"]
         content = msg["content"]
@@ -410,33 +431,75 @@ else:
             </div>
         </div>
         """, unsafe_allow_html=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+    
+    # Show loader if waiting for response
+    if st.session_state.get("pending_response", False):
+        st.markdown("""
+        <div class="message-row assistant">
+            <div class="avatar assistant">✦</div>
+            <div class="bubble-wrap">
+                <div class="bubble assistant">
+                    <div class="loader">
+                        <div class="loader-dot"></div>
+                        <div class="loader-dot"></div>
+                        <div class="loader-dot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+st.markdown('</div>', unsafe_allow_html=True)
 
 # ── Chat input ────────────────────────────────────────────────────────────────
-user_input = st.chat_input("Message…")
+user_input = st.chat_input("Message…", disabled=st.session_state.get("pending_response", False))
 
-if user_input:
+# Process the message if there's input and not already waiting for response
+if user_input and not st.session_state.get("pending_response", False):
     now = datetime.now().strftime("%H:%M")
+    
+    # Add user message immediately
     active["messages"].append({"role": "user", "content": user_input, "time": now})
-
+    
     if active["title"] == "New conversation":
         active["title"] = user_input[:42] + ("…" if len(user_input) > 42 else "")
+    
+    # Set pending response flag to show loader
+    st.session_state.pending_response = True
+    
+    # Store the user input to process after rerun
+    st.session_state.user_input_to_process = user_input
+    
+    # Rerun to show the user message and loader immediately
+    st.rerun()
 
+# Process the API call after showing the UI
+if st.session_state.get("pending_response", False) and st.session_state.get("user_input_to_process"):
+    user_msg = st.session_state.user_input_to_process
+    
     try:
+        # Make API call
         res = requests.post(
             f"{API_BASE}/chat",
-            json={"session_id": sid, "message": user_input},
-            timeout=30,
+            json={"session_id": sid, "message": user_msg},
+            timeout=180,
         )
         data = res.json()
         reply = data.get("response", f"Error: {data}")
     except Exception as e:
         reply = f"Could not reach the API — {e}"
-
+    
+    # Add assistant response
     active["messages"].append({
         "role": "assistant",
         "content": reply,
         "time": datetime.now().strftime("%H:%M"),
     })
     active["message_count"] = len(active["messages"])
+    
+    # Clear pending state
+    st.session_state.pending_response = False
+    st.session_state.user_input_to_process = None
+    
+    # Rerun to show the response
     st.rerun()

@@ -36,19 +36,18 @@ class InferencingController:
             output = chain.invoke({"query": payload.query,"context": context_text})
 
             score=InferencingController.evaluate_result(results,payload,output.content)
-
-            return InferencingResponse(
-                message=output.content,
-                context=results,
-                evaluation=score
-            )
+            serialized_results = [
+                {
+                    "content": doc.page_content,
+                    "metadata": doc.metadata
+                }
+                for doc in results
+            ]
+            return InferencingResponse(message=output.content, context=serialized_results, evaluation=score )
 
         except Exception as e:
             print(f"{e}")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=ErrorMessages.SOMETHING_WENT_WRONG
-            )
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=ErrorMessages.SOMETHING_WENT_WRONG )
     
     @classmethod
     def evaluate_result(self,results,payload,content):
