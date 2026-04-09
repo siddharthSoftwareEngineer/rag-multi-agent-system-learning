@@ -2,7 +2,7 @@ from app.models.agent_model import ChatRequest
 from langchain_core.messages import HumanMessage, AIMessage
 
 from app.agents.graph import graph
-from app.memory.memory import load_memory, save_memory
+from app.memory.memory import load_memory, save_memory,get_all_session_id
 from fastapi import HTTPException,status
 from app.constants.error_message import ErrorMessages
 
@@ -31,6 +31,22 @@ class AgentsController:
             save_memory(session_id, updated_messages)
 
             return {"response": updated_messages[-1].content }
+        except Exception as e:
+            print(f"{e}")
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=ErrorMessages.SOMETHING_WENT_WRONG )
+        
+    @staticmethod
+    def chat_history():
+        try:
+            return get_all_session_id()
+        except Exception as e:
+            print(f"{e}")
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=ErrorMessages.SOMETHING_WENT_WRONG )
+    
+    @staticmethod
+    def session_chat_history(session_id):
+        try:
+            return load_memory(session_id)
         except Exception as e:
             print(f"{e}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=ErrorMessages.SOMETHING_WENT_WRONG )

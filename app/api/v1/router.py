@@ -13,3 +13,11 @@ def Ingerencing(payload:InferencingRequest)->InferencingResponse:
 @router.post("/chat")
 def chat(payload: ChatRequest):
     return AgentsController.chat_inferencing(payload)
+
+@router.get("/chat-history")
+def get_chat_history():
+    return AgentsController.chat_history()
+
+@router.get("/session-chat-history/{session_id}")
+def session_chat_history(session_id):
+    return AgentsController.session_chat_history(session_id)

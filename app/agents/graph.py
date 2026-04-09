@@ -1,58 +1,63 @@
 from langgraph.graph import StateGraph, END
-from langchain_openai import ChatOpenAI
-from langchain_core.messages import AIMessage
-
+from langchain_core.messages import AIMessage, ToolMessage
 from app.agents.state import AgentState
 from app.tools.rag_tool import rag_tool
 from app.tools.web_tool import web_tool
 from app.tools.calculator_tool import calculator
 from app.tools.currency_tool import currency_tool
 from app.utils.helper import get_llm_utils
-from langchain_core.messages import ToolMessage
 
 tools = [rag_tool, web_tool, calculator, currency_tool]
 
 llm = get_llm_utils()
 
-def agent_node(state):
+
+def agent_node(state: AgentState):
     messages = state["messages"]
 
     response = llm.bind_tools(tools).invoke(messages)
-    print(response)
-    
-    if response.tool_calls:
-        tool_messages = []
 
-        for tool_call in response.tool_calls:
-            tool = next(t for t in tools if t.name == tool_call["name"])
+    print(f"\n[AGENT RESPONSE] -> {response}")
+    print(f"[TOOL CALLS] -> {response.tool_calls}\n")
 
-            result = tool.invoke(tool_call["args"])
-            tool_messages.append(ToolMessage(content=result,tool_call_id=tool_call["id"]) )
+    return {"messages": messages + [response]}
 
-        return {"messages": messages + [response] + tool_messages }
-
-    return {"messages": messages + [response] }
 
 def tool_node(state: AgentState):
     last_message = state["messages"][-1]
-
-    results = []
+    print(f"last message=={last_message}")
+    tool_messages = []
 
     for call in last_message.tool_calls:
         tool = {t.name: t for t in tools}[call["name"]]
-        output = tool.invoke(call["args"])
 
-        results.append(AIMessage(content=str(output)))
+        print(f"[TOOL EXECUTION] -> {call['name']} with args {call['args']}")
 
-    return {"messages": state["messages"] + results}
+        try:
+            output = tool.invoke(call["args"])
+        except Exception as e:
+            output = f"Error: {str(e)}"
+
+        tool_messages.append(
+            ToolMessage(
+                content=str(output),
+                tool_call_id=call["id"]
+            )
+        )
+
+    print(f"[TOOL RESULT] -> {tool_messages}\n")
+
+    return {"messages": state["messages"] + tool_messages}
+
 
 def router(state: AgentState):
     last = state["messages"][-1]
-
+    
     if hasattr(last, "tool_calls") and last.tool_calls:
         return "tools"
 
     return END
+
 
 builder = StateGraph(AgentState)
 
@@ -73,3 +78,7 @@ builder.add_conditional_edges(
 builder.add_edge("tools", "agent")
 
 graph = builder.compile()
+
+png_bytes = graph.get_graph().draw_mermaid_png()
+with open("workflow.png", "wb") as f:
+    f.write(png_bytes)
