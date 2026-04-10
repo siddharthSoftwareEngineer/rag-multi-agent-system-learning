@@ -35,7 +35,15 @@ class InferencingController:
             chain = prompt | model
             output = chain.invoke({"query": payload.query,"context": context_text})
 
-            score=InferencingController.evaluate_result(results,payload,output.content)
+            if payload.score:
+                score=InferencingController.evaluate_result(results,payload,output.content)
+            else :
+                score = {
+                    "faithfulness": None,
+                    "answer_relevancy": None,
+                    "context_precision": None
+                }
+                
             serialized_results = [
                 {
                     "content": doc.page_content,

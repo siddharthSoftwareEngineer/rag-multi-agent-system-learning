@@ -5,7 +5,7 @@ from app.agents.graph import graph
 from app.memory.memory import load_memory, save_memory,get_all_session_id
 from fastapi import HTTPException,status
 from app.constants.error_message import ErrorMessages
-
+from app.utils.langfuse import langfuse_handler
 class AgentsController:
     
     @staticmethod 
@@ -25,7 +25,9 @@ class AgentsController:
                     messages.append(AIMessage(content=m["content"]))
 
             messages.append(HumanMessage(content=message))
-            result = graph.invoke({"messages": messages, "session_id": session_id })
+            result = graph.invoke({"messages": messages, "session_id": session_id },config={
+                "callbacks": [langfuse_handler]
+            })
             updated_messages = result["messages"]
 
             save_memory(session_id, updated_messages)

@@ -1,5 +1,5 @@
-from langgraph.graph import StateGraph, END
-from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.graph import StateGraph, END,START
+from langchain_core.messages import ToolMessage,SystemMessage
 from app.agents.state import AgentState
 from app.tools.rag_tool import rag_tool
 from app.tools.web_tool import web_tool
@@ -11,11 +11,17 @@ tools = [rag_tool, web_tool, calculator, currency_tool]
 
 llm = get_llm_utils()
 
-
-def agent_node(state: AgentState):
+def orchestrator(state: AgentState):
     messages = state["messages"]
-
-    response = llm.bind_tools(tools).invoke(messages)
+    system_prompt = SystemMessage(
+            content="""
+            You are an AI agent.
+            You MUST use tools whenever applicable.
+            Do NOT answer directly if a tool can be used.
+            Always prefer tool usage over your own knowledge.
+            """
+        )
+    response = llm.bind_tools(tools).invoke([system_prompt]+messages)
 
     print(f"\n[AGENT RESPONSE] -> {response}")
     print(f"[TOOL CALLS] -> {response.tool_calls}\n")
@@ -61,13 +67,13 @@ def router(state: AgentState):
 
 builder = StateGraph(AgentState)
 
-builder.add_node("agent", agent_node)
+builder.add_node("orchestrator", orchestrator)
 builder.add_node("tools", tool_node)
 
-builder.set_entry_point("agent")
-
+builder.set_entry_point("orchestrator")
+builder.add_edge(START,"orchestrator")
 builder.add_conditional_edges(
-    "agent",
+    "orchestrator",
     router,
     {
         "tools": "tools",
@@ -75,7 +81,6 @@ builder.add_conditional_edges(
     }
 )
 
-builder.add_edge("tools", "agent")
 
 graph = builder.compile()
 
