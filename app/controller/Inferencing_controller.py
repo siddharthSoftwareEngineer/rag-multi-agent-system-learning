@@ -14,6 +14,8 @@ from ragas.embeddings import LangchainEmbeddingsWrapper
 from datasets import Dataset
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from app.models.inferencing_model import InferencingResponse
+from app.utils.langfuse import langfuse_handler
+
 class InferencingController:
 
     @staticmethod
@@ -33,7 +35,9 @@ class InferencingController:
             model = model_instance()
 
             chain = prompt | model
-            output = chain.invoke({"query": payload.query,"context": context_text})
+            output = chain.invoke({"query": payload.query,"context": context_text},config={
+                "callbacks": [langfuse_handler]
+            })
 
             if payload.score:
                 score=InferencingController.evaluate_result(results,payload,output.content)
