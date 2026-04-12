@@ -6,6 +6,7 @@ from app.tools.web_tool import web_tool
 from app.tools.calculator_tool import calculator
 from app.tools.currency_tool import currency_tool
 from app.utils.helper import get_llm_utils
+from app.prompts.agent_prompt import AGENT_TOOLS_PROMPT
 
 tools = [rag_tool, web_tool, calculator, currency_tool]
 
@@ -13,14 +14,7 @@ llm = get_llm_utils()
 
 def orchestrator(state: AgentState):
     messages = state["messages"]
-    system_prompt = SystemMessage(
-            content="""
-            You are an AI agent.
-            You MUST use tools whenever applicable.
-            Do NOT answer directly if a tool can be used.
-            Always prefer tool usage over your own knowledge.
-            """
-        )
+    system_prompt = SystemMessage(content=AGENT_TOOLS_PROMPT)
     response = llm.bind_tools(tools).invoke([system_prompt]+messages)
 
     print(f"\n[AGENT RESPONSE] -> {response}")

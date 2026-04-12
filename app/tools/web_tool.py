@@ -1,21 +1,18 @@
 from langchain.tools import tool
-from langchain_community.tools import DuckDuckGoSearchRun
+from langchain_community.tools import DuckDuckGoSearchResults
 
-search = DuckDuckGoSearchRun()
+search = DuckDuckGoSearchResults(output_format="list")
 
 @tool
-def web_tool(query):
-    """
-    Search real-time information from the web.
-    Example: gold price today, latest news, weather
-    """
+def web_tool(query: str):
+    """Search real-time information from the web."""
     try:
-        result = search.run(query)
+        results = search.run(query)
 
-        if not result or result.strip() == "":
-            return "No results found from web search"
+        if not results:
+            return "No results found"
 
-        return result
+        return results
 
     except Exception as e:
         return f"Web search error: {str(e)}"
