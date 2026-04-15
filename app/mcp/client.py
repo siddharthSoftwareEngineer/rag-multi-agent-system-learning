@@ -3,8 +3,8 @@ from mcp.client.sse import sse_client
 from langchain.tools import tool
 from pydantic import create_model
 import traceback
+from app.constants.constants import MCP_URL
 
-MCP_URL = "http://localhost:8000/sse"
 
 async def call_mcp_tool(tool_name: str, args: dict):
     async with sse_client(MCP_URL) as (read, write):

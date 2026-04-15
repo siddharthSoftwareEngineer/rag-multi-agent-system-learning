@@ -16,3 +16,20 @@ AGENT_TOOLS_PROMPT=''''
                     - hybrid,
                 2. Check don't provide other prompt type 
 ''' 
+
+HUMAN_INTENT="""
+Ask the user:
+- Do you want to use internal knowledge (RAG)?
+- Or direct answer from model?
+- Generate best answer to ask this questions and say choose only direct or indirect but show full quetions
+
+Reply ONLY:
+direct OR indirect
+
+Do NOT answer the question.
+"""
+
+DIRECT_PROMPT="""
+Answer the user's original question directly.
+Do NOT use any tools.
+"""

@@ -6,7 +6,7 @@ from app.tools.web_tool import web_tool
 from app.tools.calculator_tool import calculator
 from app.tools.currency_tool import currency_tool
 from app.utils.helper import get_llm_utils
-from app.prompts.agent_prompt import AGENT_TOOLS_PROMPT
+from app.prompts.agent_prompt import AGENT_TOOLS_PROMPT,HUMAN_INTENT,DIRECT_PROMPT
 from app.mcp.client import call_mcp_tool, get_cached_tools
 
 llm = get_llm_utils()
@@ -16,26 +16,16 @@ async def human_intent(state: AgentState):
 
     last_user_msg = messages[-1].content.lower()
     print(f"[last user message]=> {last_user_msg}")
+    
     if last_user_msg in ["direct", "indirect"]:
         return {"messages": messages, "stop": False}
 
-    system_prompt = SystemMessage(content="""
-Ask the user:
-- Do you want to use internal knowledge (RAG)?
-- Or direct answer from model?
-
-Reply ONLY:
-direct OR indirect
-
-Do NOT answer the question.
-""")
+    system_prompt = SystemMessage(content=HUMAN_INTENT)
 
     response = await llm.ainvoke([system_prompt] + messages)
     print(f"[human response]=> {response}")
-    return {
-        "messages": messages + [response],
-        "stop": True
-    }
+    
+    return {"messages": messages + [response],"stop": True}
 
 def stop_router(state: AgentState):
     if state.get("stop"):
@@ -57,10 +47,7 @@ def intent_router(state: AgentState):
 def direct_llm(state: AgentState):
     messages = state["messages"]
 
-    system_prompt = SystemMessage(content="""
-Answer the user's original question directly.
-Do NOT use any tools.
-""")
+    system_prompt = SystemMessage(content=DIRECT_PROMPT)
 
     response = llm.invoke([system_prompt] + messages)
 
@@ -95,12 +82,7 @@ async def tool_node(state: AgentState):
                 clean_result = f"Error: {str(e)}"
       
         
-        tool_messages.append(
-            ToolMessage(
-                content=clean_result,  
-                tool_call_id=call["id"]
-            )
-        )
+        tool_messages.append(ToolMessage(content=clean_result, tool_call_id=call["id"]))
 
     print(f"[TOOL RESULT] -> {tool_messages}\n")
 
@@ -146,7 +128,6 @@ builder.add_conditional_edges(
     }
 )
 
-# 🚀 TOOL LOOP
 builder.add_conditional_edges(
     "orchestrator",
     tool_router,

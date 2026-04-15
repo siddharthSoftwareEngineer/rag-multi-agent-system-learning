@@ -7,10 +7,10 @@ from qdrant_client import QdrantClient
 from app.config.settings import settings
 from app.constants.constants import DOC_PATH
 from qdrant_client.models import VectorParams, Distance
-from app.constants.constants import COLLECTION_NAME
+from app.constants.constants import COLLECTION_NAME,QDRANT_CLIENT
 
 
-client = QdrantClient(url="http://localhost:6333")
+client = QdrantClient(url=QDRANT_CLIENT)
 
 def load_documents():
     documents = []

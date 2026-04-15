@@ -3,12 +3,11 @@ from langchain_openai import OpenAIEmbeddings,ChatOpenAI
 from app.config.settings import settings
 from langchain.chat_models import init_chat_model
 from langchain_qdrant import QdrantVectorStore
-from app.constants.constants import COLLECTION_NAME
+from app.constants.constants import COLLECTION_NAME,QDRANT_CLIENT
 
-QDRANT_URL = "http://localhost:6333"
 
 def get_vector_store():
-    client = QdrantClient(url=QDRANT_URL)
+    client = QdrantClient(url=QDRANT_CLIENT)
 
     embedding = OpenAIEmbeddings(
         model=settings.EMBEDDING_MODEL,
