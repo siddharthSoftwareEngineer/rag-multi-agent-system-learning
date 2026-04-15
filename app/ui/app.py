@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 import time
 
-API_BASE = "http://localhost:8000/api/v1"
+API_BASE = "http://localhost:8001/api/v1"
 
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(

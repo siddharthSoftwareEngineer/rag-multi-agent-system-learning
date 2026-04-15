@@ -19,3 +19,4 @@ streamlit
 langgraph
 ddgs
 langfuse
+mcp

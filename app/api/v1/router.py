@@ -11,8 +11,8 @@ def Ingerencing(payload:InferencingRequest)->InferencingResponse:
     return InferencingController.inferencing(payload)
 
 @router.post("/chat")
-def chat(payload: ChatRequest):
-    return AgentsController.chat_inferencing(payload)
+async def chat(payload: ChatRequest):
+    return await AgentsController.chat_inferencing(payload)
 
 @router.get("/chat-history")
 def get_chat_history():

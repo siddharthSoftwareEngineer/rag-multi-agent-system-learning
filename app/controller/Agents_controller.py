@@ -9,7 +9,7 @@ from app.utils.langfuse import langfuse_handler
 class AgentsController:
     
     @staticmethod 
-    def chat_inferencing(payload:ChatRequest):
+    async def chat_inferencing(payload:ChatRequest):
         try:
             session_id = payload.session_id
             message = payload.message
@@ -25,7 +25,7 @@ class AgentsController:
                     messages.append(AIMessage(content=m["content"]))
 
             messages.append(HumanMessage(content=message))
-            result = graph.invoke({"messages": messages, "session_id": session_id },config={
+            result = await graph.ainvoke({"messages": messages, "session_id": session_id },config={
                 "callbacks": [langfuse_handler]
             })
             updated_messages = result["messages"]
