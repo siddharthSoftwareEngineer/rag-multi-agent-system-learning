@@ -3,6 +3,7 @@ import requests
 import uuid
 from datetime import datetime
 import time
+import json
 
 API_BASE = "http://localhost:8001/api/v1"
 
@@ -173,12 +174,15 @@ animation: fadeSlideIn 0.3s ease; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #1e1e2e; border-radius: 4px; }
 
-.stButton > button {
-    background: transparent; border: none; padding: 0;
-    width: 100%; text-align: left;
-}
-.stButton > button:hover, .stButton > button:focus {
-    background: transparent; border: none; box-shadow: none;
+.thinking-bubble {
+    background: #0d0d14 !important;
+    border: 1px dashed #26263a !important;
+    color: #7070a0 !important;
+    font-size: 12px !important;
+    padding: 8px 12px !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -432,9 +436,10 @@ else:
         </div>
         """, unsafe_allow_html=True)
     
-    # Show loader if waiting for response
+    # Initial loader placeholder
+    initial_loader_placeholder = st.empty()
     if st.session_state.get("pending_response", False):
-        st.markdown("""
+        initial_loader_placeholder.markdown("""
         <div class="message-row assistant">
             <div class="avatar assistant">✦</div>
             <div class="bubble-wrap">
@@ -477,29 +482,74 @@ if user_input and not st.session_state.get("pending_response", False):
 if st.session_state.get("pending_response", False) and st.session_state.get("user_input_to_process"):
     user_msg = st.session_state.user_input_to_process
     
+    thinking_placeholder = st.empty()
+    assistant_placeholder = st.empty()
+    full_reply = ""
+    
     try:
-        # Make API call
-        res = requests.post(
+        with requests.post(
             f"{API_BASE}/chat",
             json={"session_id": sid, "message": user_msg},
+            stream=True,
             timeout=180,
-        )
-        data = res.json()
-        reply = data.get("response", f"Error: {data}")
+        ) as res:
+            if res.status_code == 200:
+                for line in res.iter_lines():
+                    if line:
+                        decoded = line.decode('utf-8')
+                        if decoded.startswith("data: "):
+                            data = json.loads(decoded[6:])
+                            if data["type"] == "thinking":
+                                initial_loader_placeholder.empty()
+                                thinking_placeholder.markdown(f"""
+                                <div class="message-row assistant">
+                                    <div class="avatar assistant">✦</div>
+                                    <div class="bubble-wrap">
+                                        <div class="bubble assistant thinking-bubble">
+                                            <span>Thinking: </span> {data['content']}
+                                        </div>
+                                    </div>
+                                </div>
+                                """, unsafe_allow_html=True)
+                            elif data["type"] == "content":
+                                initial_loader_placeholder.empty() # Clear initial dots
+                                if not full_reply:
+                                    thinking_placeholder.empty() # Clear thinking when content starts
+                                full_reply += data["content"]
+                                assistant_placeholder.markdown(f"""
+                                <div class="message-row assistant">
+                                    <div class="avatar assistant">✦</div>
+                                    <div class="bubble-wrap">
+                                        <div class="bubble assistant">{full_reply}</div>
+                                    </div>
+                                </div>
+                                """, unsafe_allow_html=True)
+            else:
+                full_reply = f"Error: {res.status_code}"
     except Exception as e:
-        reply = f"Could not reach the API — {e}"
-    
-    # Add assistant response
-    active["messages"].append({
-        "role": "assistant",
-        "content": reply,
-        "time": datetime.now().strftime("%H:%M"),
-    })
-    active["message_count"] = len(active["messages"])
+        full_reply = f"Error: {e}"
+
+    if full_reply:
+        if sid in st.session_state.all_sessions:
+            # Check if message already exists to avoid duplicates
+            existing_msgs = st.session_state.all_sessions[sid]["messages"]
+            if not existing_msgs or existing_msgs[-1].get("content") != full_reply:
+                st.session_state.all_sessions[sid]["messages"].append({
+                    "role": "assistant",
+                    "content": full_reply,
+                    "time": datetime.now().strftime("%H:%M"),
+                })
+            
+            st.session_state.all_sessions[sid]["message_count"] = len(st.session_state.all_sessions[sid]["messages"])
+            # Set to false to trigger a fresh sync from API on rerun
+            st.session_state.all_sessions[sid]["loaded"] = False 
+
+    # Small delay to ensure backend file I/O (memory.json) is complete
+    time.sleep(0.5)
     
     # Clear pending state
     st.session_state.pending_response = False
     st.session_state.user_input_to_process = None
     
-    # Rerun to show the response
+    # Rerun to show the final response
     st.rerun()

@@ -44,12 +44,12 @@ def intent_router(state: AgentState):
 
     return END
 
-def direct_llm(state: AgentState):
+async def direct_llm(state: AgentState):
     messages = state["messages"]
 
     system_prompt = SystemMessage(content=DIRECT_PROMPT)
 
-    response = llm.invoke([system_prompt] + messages)
+    response = await llm.ainvoke([system_prompt] + messages)
 
     return {"messages": messages + [response]}
 
@@ -80,7 +80,6 @@ async def tool_node(state: AgentState):
                 clean_result=result.content[0].text
             except Exception as e:
                 clean_result = f"Error: {str(e)}"
-      
         
         tool_messages.append(ToolMessage(content=clean_result, tool_call_id=call["id"]))
 
@@ -137,6 +136,14 @@ builder.add_conditional_edges(
     }
 )
 
-# builder.add_edge("tools", "orchestrator")
+builder.add_edge("tools", "orchestrator")
 
-graph = builder.compile()
+from langgraph.checkpoint.memory import MemorySaver
+memory = MemorySaver()
+
+graph = builder.compile(checkpointer=memory)
+
+png_bytes = graph.get_graph().draw_mermaid_png()
+
+with open("workflow.png", "wb") as f:
+    f.write(png_bytes)

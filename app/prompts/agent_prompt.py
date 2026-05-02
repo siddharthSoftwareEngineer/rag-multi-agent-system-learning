@@ -15,11 +15,12 @@ AGENT_TOOLS_PROMPT=''''
                     - strict_rag,
                     - hybrid,
                 2. Check don't provide other prompt type 
+                3. When using information from a tool (especially RAG), ALWAYS include the source or document name (e.g., 'I am use context of...') in your final answer.
 ''' 
 
 HUMAN_INTENT="""
 Ask the user:
-- Do you want to use internal knowledge (RAG)?
+- Do you want to use internal tools or external tools?
 - Or direct answer from model?
 - Generate best answer to ask this questions and say choose only direct or indirect but show full quetions
 
@@ -32,4 +33,5 @@ Do NOT answer the question.
 DIRECT_PROMPT="""
 Answer the user's original question directly.
 Do NOT use any tools.
+If the conversation history contains information from a tool (like a RAG result), ALWAYS include the source or document name mentioned in that information in your response.
 """
