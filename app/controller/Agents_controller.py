@@ -2,6 +2,8 @@ from app.models.agent_model import ChatRequest
 from langchain_core.messages import HumanMessage, AIMessage
 
 from app.agents.graph import graph
+from app.agents.sk_agent import sk_graph
+from app.config.settings import settings
 from app.memory.memory import load_memory, save_memory,get_all_session_id
 from fastapi import HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -29,12 +31,15 @@ class AgentsController:
 
             messages.append(HumanMessage(content=message))
             
+            active_graph = sk_graph if settings.USE_SEMANTIC_KERNEL else graph
+            print(settings.USE_SEMANTIC_KERNEL,active_graph)
+
             async def event_generator():
                 full_response = ""
                 final_state = None
                 
                 try:
-                    async for event in graph.astream_events(
+                    async for event in active_graph.astream_events(
                         {"messages": messages, "session_id": session_id},
                         config={"callbacks": [langfuse_handler], "configurable": {"thread_id": session_id}},
                         version="v2"
@@ -48,14 +53,12 @@ class AgentsController:
                         elif kind == "on_tool_start":
                             yield f"data: {json.dumps({'type': 'thinking', 'content': f'Calling tool: {event['name']}...'})}\n\n"
                         
-                        # Content tokens
                         elif kind == "on_chat_model_stream":
                             content = event["data"]["chunk"].content
                             if content:
                                 full_response += content
                                 yield f"data: {json.dumps({'type': 'content', 'content': content})}\n\n"
                         
-                        # Tool results (Stream results as content if graph ends here)
                         elif kind == "on_tool_end":
                             result = event["data"].get("output")
                             if result:
@@ -65,7 +68,7 @@ class AgentsController:
                                 elif isinstance(result, str):
                                     content = result
                                 
-                                if content and not full_response: # Only stream if LLM hasn't started yet
+                                if content and not full_response:
                                     yield f"data: {json.dumps({'type': 'content', 'content': content})}\n\n"
                         
                         # Capture final state to save memory
@@ -77,13 +80,12 @@ class AgentsController:
                     yield f"data: {json.dumps({'type': 'error', 'content': str(e)})}\n\n"
                     
                 finally:
-                    # Final attempt to save memory if we have a response
+                    
                     if full_response:
                         try:
-                            # Re-load memory to get latest history (including user message)
+                            
                             current_history = load_memory(session_id)
                             
-                            # Only append if not already there 
                             if not current_history or current_history[-1].get("content") != full_response:
                                 updated_messages = messages + [AIMessage(content=full_response)]
                                 save_memory(session_id, updated_messages)
