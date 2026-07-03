@@ -28,3 +28,4 @@ app/data
 .env
 /app/qdrant_storage
 memory.json
+.venv
